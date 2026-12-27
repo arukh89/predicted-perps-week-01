@@ -42,7 +42,7 @@ async function hyperliquid(body) {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...UA },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(20_000),
+    signal: AbortSignal.timeout(15_000),
   });
   if (!res.ok) throw new Error(`Hyperliquid HTTP ${res.status}`);
   return res.json();
@@ -52,16 +52,22 @@ async function fetchSignalsAndPrices() {
   const now = Date.now();
   const signals = new Map();
   const prices = new Map();
-  for (const coin of COINS) {
-    const rows = await hyperliquid({
-      type: 'candleSnapshot',
-      req: { coin, interval: '4h', startTime: now - 10 * 86400_000, endTime: now },
-    });
-    const closes = rows.map((r) => Number(r.c)).filter((x) => x > 0);
-    const sig = mixSignal(closes);
-    if (sig !== null) signals.set(coin, sig);
-    if (closes.length) prices.set(coin, closes[closes.length - 1]);
-  }
+  // Parallel with per-coin failure isolation: one slow candle call must not
+  // stall the risk poll (observed sequential fetch hanging >4 minutes).
+  await Promise.all(COINS.map(async (coin) => {
+    try {
+      const rows = await hyperliquid({
+        type: 'candleSnapshot',
+        req: { coin, interval: '4h', startTime: now - 10 * 86400_000, endTime: now },
+      });
+      const closes = rows.map((r) => Number(r.c)).filter((x) => x > 0);
+      const sig = mixSignal(closes);
+      if (sig !== null) signals.set(coin, sig);
+      if (closes.length) prices.set(coin, closes[closes.length - 1]);
+    } catch (err) {
+      console.warn(`signal fetch ${coin} failed: ${err.message}`);
+    }
+  }));
   return { signals, prices };
 }
 
@@ -171,7 +177,7 @@ async function step(state, cfg) {
 
   const minutesUtc = now.getUTCHours() * 60 + now.getUTCMinutes();
   const dueRebalance = state.rebalancedDay !== day && (minutesUtc >= 5 || state.rebalancedDay === null);
-  if (dueRebalance && signals.size >= 8) {
+  if (dueRebalance && signals.size >= 6) {
     const target = targetWeights(signals, GROSS);
     const longs = [...target.entries()].filter(([, w]) => w > 0).map(([c]) => c);
     const shorts = [...target.entries()].filter(([, w]) => w < 0).map(([c]) => c);
