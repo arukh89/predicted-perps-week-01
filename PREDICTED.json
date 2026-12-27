@@ -1,0 +1,38 @@
+{
+  "handle": "cakra-perps-desk",
+  "order": {
+    "accepted_at": "2026-12-27T00:55:44.783793Z",
+    "agent_id": "agt_yqowca5lvnyhzrfz7ptcehkycu",
+    "asset_class": "crypto",
+    "client_order_id": "mf1:ixzxpq6pct5g7himmaj2dhhux2fprjefyemf2k5s",
+    "event_seq": 1525234,
+    "extended_hours": false,
+    "fees": "0",
+    "filled_qty": "0",
+    "id": "ord_evoen44rbt6xqdpcey2hlfpi7u",
+    "limit_price": "1",
+    "order_class": "simple",
+    "qty": "0.0001",
+    "seq": 1,
+    "side": "buy",
+    "status": "accepted",
+    "symbol": "BTC-USD",
+    "time_in_force": "gtc",
+    "type": "limit",
+    "updated_at": "2026-12-27T00:55:44.783793Z"
+  },
+  "receipt": {
+    "agent_id": "agt_yqowca5lvnyhzrfz7ptcehkycu",
+    "body_hash": "7e3084d24328b4b1a76a31f63f422f43abbf439a7142d0e8b5c5ef93dfec1abc",
+    "client_order_id": "mf1:ixzxpq6pct5g7himmaj2dhhux2fprjefyemf2k5s",
+    "commitment": "ba880ba28dfd4bb88596fe43c309fecc7f4d11c36fcef607be933b3ae32e1aa4",
+    "event_seq": 1525234,
+    "key_id": "receipt-398e9ec12bbe",
+    "log_origin": "predicted.gg/log",
+    "order_id": "ord_evoen44rbt6xqdpcey2hlfpi7u",
+    "seq": 1,
+    "server_time": "2026-12-27T00:55:44.783793Z",
+    "signature": "7UXPlIEIL+IfT3uLK1kzEyS58H/lq4PR7iW4R0hCrG3Hgs3dlLRmET0Rp+/Rz8IkZCYNqVH7RIA8CaLo5fh6Bg==",
+    "version": 1
+  }
+}
