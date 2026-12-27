@@ -2,29 +2,31 @@ import assert from 'node:assert';
 import { COINS, mixSignal, targetWeights, dayAction, planOrders } from '../node/strategy.mjs';
 import { computeBindNonce } from '../node/bind.mjs';
 
-// mixSignal: flat series -> 0; rising week + flat day -> positive
+// mixSignal: flat series -> 0; reversal: rising -> negative, falling -> positive
 assert.strictEqual(mixSignal(Array(50).fill(100)), 0);
 const rising = Array.from({ length: 50 }, (_, i) => 100 + i);
-assert.ok(mixSignal(rising) > 0, 'rising trend positive');
+assert.ok(mixSignal(rising) < 0, 'rising series reversal negative');
+const falling = Array.from({ length: 50 }, (_, i) => 200 - i);
+assert.ok(mixSignal(falling) > 0, 'falling series reversal positive');
 // spike today only -> reversal term dominates negative
 const spike = [...Array(49).fill(100), 110];
 assert.ok(mixSignal(spike) < 0, 'one-day spike negative');
 assert.strictEqual(mixSignal([1, 2, 3]), null);
 
-// targetWeights: 4 long / 4 short at gross 1.2, each 0.15
+// targetWeights: 3 long / 3 short at gross 1.0
 const signals = new Map(COINS.map((c, i) => [c, i]));
 const w = targetWeights(signals);
 const gross = [...w.values()].reduce((a, b) => a + Math.abs(b), 0);
-assert.ok(Math.abs(gross - 1.2) < 1e-9, `gross ${gross}`);
-assert.strictEqual([...w.values()].filter((x) => x > 0).length, 4);
-assert.strictEqual([...w.values()].filter((x) => x < 0).length, 4);
+assert.ok(Math.abs(gross - 1.0) < 1e-9, `gross ${gross}`);
+assert.strictEqual([...w.values()].filter((x) => x > 0).length, 3);
+assert.strictEqual([...w.values()].filter((x) => x < 0).length, 3);
 assert.ok(Math.abs([...w.values()].reduce((a, b) => a + b, 0)) < 1e-9, 'net flat');
 
 // dayAction thresholds
-assert.strictEqual(dayAction(-0.005, false), 'halt');
-assert.strictEqual(dayAction(-0.006, true), 'halt');
-assert.strictEqual(dayAction(0.006, false), 'lock');
-assert.strictEqual(dayAction(0.006, true), 'hold');
+assert.strictEqual(dayAction(-0.0075, false), 'halt');
+assert.strictEqual(dayAction(-0.008, true), 'halt');
+assert.strictEqual(dayAction(0.009, false), 'lock');
+assert.strictEqual(dayAction(0.009, true), 'hold');
 assert.strictEqual(dayAction(0.001, false), 'hold');
 
 // planOrders: band skips small deltas, chunks respect 0.2 cap

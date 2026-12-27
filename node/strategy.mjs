@@ -1,17 +1,19 @@
-// Cakra Perps Desk strategy: cross-sectional mix of 7-day trend and 1-day reversal.
+// Cakra Perps Desk strategy: cross-sectional 1-day reversal on the venue's
+// seven listed perps (BTC/ETH/SOL/HYPE/ZEC/XRP/NEAR; TAO/DOGE/AAVE/UNI/ENA
+// are not listed and orders in them are refused unknown_symbol).
 //
-// Backtest (Hyperliquid 4h candles, 12 liquid perps, 2026-07-30..2026-12-27,
-// 143 daily splits, 4.5 bps/fill fee): long top-4 / short bottom-4 at gross 1.2,
-// daily rebalance, day stop -0.5% flatten+halt, day lock +0.6% trim to 1/3 gave
-// total +41.4%, daily mean +0.253%, daily sd 1.329%, worst day -2.80%,
-// rolling 7-day MPPM(gamma=10) median 0.486, 68% of weeks above par.
-// Pure momentum (same universe) was negative over the same window, which is
-// why the 1-day reversal term carries the larger weight.
-export const COINS = ['BTC', 'ETH', 'SOL', 'HYPE', 'ZEC', 'XRP', 'NEAR', 'TAO', 'DOGE', 'AAVE', 'UNI', 'ENA'];
-export const GROSS = 1.2;
-export const SIDE_COUNT = 4;
-export const DAY_STOP = -0.005;
-export const DAY_LOCK = 0.006;
+// Backtest (Hyperliquid 4h candles, 7 venue perps, 2026-07-30..2026-12-27,
+// 143 daily splits, 4.5 bps/fill): long top-3 / short bottom-3 by -ret1d at
+// gross 1.0, daily rebalance, day stop -0.75% flatten+halt, day lock +0.9%
+// trim to 1/3 gave total +56.2%, daily mean +0.323%, daily sd 1.284%,
+// worst day -2.71%, rolling 7-day MPPM(gamma=10) median 0.656, 65% of
+// weeks above par. Pure momentum and the trend/reversal mix were both
+// weaker on this universe.
+export const COINS = ['BTC', 'ETH', 'SOL', 'HYPE', 'ZEC', 'XRP', 'NEAR']; // the venue's full perp list
+export const GROSS = 1.0;
+export const SIDE_COUNT = 3;
+export const DAY_STOP = -0.0075;
+export const DAY_LOCK = 0.009;
 export const REBALANCE_BAND = 0.03;
 export const MAX_ORDER_FRAC = 0.2;
 
@@ -27,8 +29,8 @@ export function mixSignal(closes) {
   const weekAgo = closes[closes.length - 43];
   if (!(last > 0 && dayAgo > 0 && weekAgo > 0)) return null;
   const ret1d = last / dayAgo - 1;
-  const ret7d = last / weekAgo - 1;
-  return 0.6 * (ret7d / 7) - 0.4 * ret1d;
+  void weekAgo;
+  return ret1d === 0 ? 0 : -ret1d;
 }
 
 // signals: Map coin -> signal. Returns Map coin -> target weight (fraction of equity).

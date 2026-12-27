@@ -82,9 +82,12 @@ async function placeDelta(state, cfg, coin, deltaFrac, equity, price) {
   if (notional < 50) return null;
   state.seq += 1;
   const clientOrderId = `mf1.${cfg.commit8}.${state.seq}`;
+  const QTY_INC = { BTC: 0.00001, ETH: 0.0001, SOL: 0.01, HYPE: 0.01, ZEC: 0.01, XRP: 1, NEAR: 0.1 };
+  const inc = QTY_INC[coin] ?? 0.0001;
+  const sellQty = Math.floor((notional / price) / inc) * inc;
   const order = deltaFrac > 0
     ? { client_order_id: clientOrderId, symbol, asset_class: 'crypto', side: 'buy', type: 'market', notional: notional.toFixed(2), time_in_force: 'gtc' }
-    : { client_order_id: clientOrderId, symbol, asset_class: 'crypto', side: 'sell', type: 'market', qty: (notional / price).toFixed(6), time_in_force: 'gtc' };
+    : { client_order_id: clientOrderId, symbol, asset_class: 'crypto', side: 'sell', type: 'market', qty: sellQty.toFixed(6).replace(/0+$/, '').replace(/\.$/, ''), time_in_force: 'gtc' };
   if (cfg.dryRun) {
     console.log(`[dry] ${order.side} ${symbol} $${notional.toFixed(2)} id=${clientOrderId}`);
     return { dry: true };
